@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "description": "Portable Windows x64 runtime and models from dsh-message-speech-1.3.0-win-x64.zip, split into GitHub-safe parts. Assemble in numeric order.",
+  "totalBytes": 502137396,
+  "sha256": "991c67441cc44010edeae40b3b8057d3677d1cc559250736ed1ed2aca637b7be",
+  "parts": [
+    {
+      "file": "payload.zip.001",
+      "bytes": 94371840
+    },
+    {
+      "file": "payload.zip.002",
+      "bytes": 94371840
+    },
+    {
+      "file": "payload.zip.003",
+      "bytes": 94371840
+    },
+    {
+      "file": "payload.zip.004",
+      "bytes": 94371840
+    },
+    {
+      "file": "payload.zip.005",
+      "bytes": 94371840
+    },
+    {
+      "file": "payload.zip.006",
+      "bytes": 30278196
+    }
+  ]
+}

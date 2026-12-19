@@ -31,15 +31,19 @@
 
 ### Windows x64 — готовый архив
 
-1. Скачайте `dsh-message-speech-1.3.0-win-x64.zip` со страницы [Releases](https://github.com/tembik94-svg/dsh-message-speech/releases) и распакуйте, например, в `C:\Users\<вы>\dsh-message-speech`.
+1. Скачайте `dsh-message-speech-1.3.1-win-x64.zip` со страницы [Releases](https://github.com/tembik94-svg/dsh-message-speech/releases) и распакуйте, например, в `C:\Users\<вы>\dsh-message-speech`.
 2. В DeepSeek Harness откройте **Plugins → Add plugin** и выберите распакованную папку (в ней лежит `package.json`). Либо установите из командной строки: `dsh plugin --profile desktop add C:\Users\<вы>\dsh-message-speech`.
 3. Обновите страницу, если она не обновилась сама. Внизу боковой панели появится карточка «Озвучка».
 
 Архив самодостаточный: внутри `runtime/python` (Python 3.12 и все pip-пакеты), `runtime/` со скриптом Silero и обе модели. Ничего доустанавливать не нужно. Платформа — Windows x64.
 
-### Из исходников
+### Из маркета или Git-источника
 
-В git-репозитории нет бинарных файлов (Python-пакетов и весов моделей) — они лежат в release-архиве. Чтобы собрать окружение самому, нужен Python 3.12:
+При установке из Git-источника (так плагин ставят маркеты DSH) бинарный комплект приезжает вместе с репозиторием шестью частями в `runtime/bundle/win-x64`. При первом запросе голосов плагин собирает части, проверяет SHA-256, распаковывает Python и модели системным `tar.exe` и удаляет временный архив. Нужно около 1,2 ГБ свободного места; первая загрузка займёт больше времени, последующие — как обычно. Поддерживается Windows x64.
+
+### Своё окружение (для разработки)
+
+Если нужен отдельный Python вместо встроенного Windows-комплекта, соберите окружение Python 3.12 самостоятельно:
 
 ```powershell
 # модели
@@ -86,6 +90,7 @@ runtime\venv\Scripts\python.exe -m pip install --extra-index-url https://downloa
 | `runtime/silero_worker.py` | Тёплый процесс Silero: модель загружается один раз и переиспользуется. |
 | `runtime/silero_tts.py` | Подготовка русского текста и синтез WAV (48 кГц, моно, 16 бит). |
 | `runtime/requirements.txt` | Зафиксированные версии Python-пакетов. |
+| `runtime/bundle/win-x64/` | Разбитый на части `payload.zip.001…006` и `manifest.json` (размер и SHA-256) для установки из Git-источника. |
 | `models/` | Русская модель Silero, английская модель Piper Lessac, карточки моделей и лицензии. |
 | `docs/DETAIL.md` | Подробное описание для страницы плагина. |
 

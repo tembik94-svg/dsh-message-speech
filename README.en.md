@@ -31,15 +31,19 @@ These are illustrative previews composed from the current markup, DSH theme CSS 
 
 ### Windows x64 — prebuilt archive
 
-1. Download `dsh-message-speech-1.3.0-win-x64.zip` from [Releases](https://github.com/tembik94-svg/dsh-message-speech/releases) and extract it, for example to `C:\Users\<you>\dsh-message-speech`.
+1. Download `dsh-message-speech-1.3.1-win-x64.zip` from [Releases](https://github.com/tembik94-svg/dsh-message-speech/releases) and extract it, for example to `C:\Users\<you>\dsh-message-speech`.
 2. In DeepSeek Harness open **Plugins → Add plugin** and select the extracted folder (it contains `package.json`), or run `dsh plugin --profile desktop add C:\Users\<you>\dsh-message-speech`.
 3. Refresh the page if it did not reload by itself. A “Speech” card appears at the bottom of the sidebar.
 
 The archive is self-contained: `runtime/python` holds Python 3.12 with every pip package installed, `runtime/` has the Silero script, and both voice models are included. Nothing else needs to be installed. Platform: Windows x64.
 
-### From source
+### From a plugin market or git source
 
-The git repository does not carry binary files (the Python packages and model weights live in the release archive). To build the environment yourself you need Python 3.12:
+For git-source installs (the kind DSH plugin markets use), the Windows payload travels with the repository as six parts under `runtime/bundle/win-x64`. On the first voice-list request the plugin joins the parts, verifies their SHA-256, unpacks Python and both models with the system `tar.exe`, and removes the temporary archive. Allow about 1.2 GB of free disk space; the first load takes longer, later ones are unchanged. Windows x64 is required.
+
+### Bring your own environment (development)
+
+To use a separate Python instead of the bundled Windows payload, build a Python 3.12 environment yourself:
 
 ```powershell
 # models
@@ -86,6 +90,7 @@ The plugin sends neither text nor audio to an external service. Synthesis runs i
 | `runtime/silero_worker.py` | Warm Silero process: loads the model once and reuses it. |
 | `runtime/silero_tts.py` | Russian text preparation and WAV synthesis (48 kHz, mono, 16-bit). |
 | `runtime/requirements.txt` | Pinned Python package versions. |
+| `runtime/bundle/win-x64/` | Numbered `payload.zip.001…006` parts and `manifest.json` (size and SHA-256) for git-source installs. |
 | `models/` | The Silero Russian model, the Piper Lessac English model, model cards, and licenses. |
 | `docs/DETAIL.md` | Longer plugin detail document. |
 

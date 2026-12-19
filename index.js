@@ -12,10 +12,13 @@
  * local process over stdin and never leaves the host for this synthesis.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { createReadStream, createWriteStream, existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 
 /** Cordis services this plugin needs; the Host half stays inactive without them. */
@@ -40,10 +43,23 @@ const PYTHON_CANDIDATES = process.platform === 'win32'
     join(PLUGIN_DIR, 'runtime', 'venv', 'bin', 'python'),
     join(PLUGIN_DIR, 'runtime', 'python', 'bin', 'python3'),
   ]
-const PYTHON_PATH = PYTHON_CANDIDATES.find(candidate => existsSync(candidate)) ?? PYTHON_CANDIDATES[0]
+/** Resolve on use so a bundle unpacked after module load is picked up. */
+function pythonPath() {
+  return PYTHON_CANDIDATES.find(candidate => existsSync(candidate)) ?? PYTHON_CANDIDATES[0]
+}
 const MODELS_DIR = join(PLUGIN_DIR, 'models')
 const SILERO_MODEL_PATH = join(MODELS_DIR, 'silero', 'v5_6_ru.pt')
 const SILERO_WORKER_PATH = join(PLUGIN_DIR, 'runtime', 'silero_worker.py')
+const EN_MODEL_PATH = join(MODELS_DIR, 'en_US-lessac-medium.onnx')
+const EN_CONFIG_PATH = join(MODELS_DIR, 'en_US-lessac-medium.onnx.json')
+const RUNTIME_BUNDLE_DIR = join(PLUGIN_DIR, 'runtime', 'bundle', 'win-x64')
+const RUNTIME_BUNDLE_MANIFEST = join(RUNTIME_BUNDLE_DIR, 'manifest.json')
+const RUNTIME_BUNDLE_ARCHIVE = join(RUNTIME_BUNDLE_DIR, '.assembled.zip')
+const RUNTIME_BUNDLE_MEMBERS = [
+  'runtime/python',
+  'models/silero/v5_6_ru.pt',
+  'models/en_US-lessac-medium.onnx',
+]
 
 const MAX_BODY_BYTES = 256 * 1024
 const MAX_SPEAK_CHARS = 20_000
@@ -199,12 +215,121 @@ function abortError() {
 
 /** True when the local runtime and one voice's model files are present. */
 function voiceReady(voice) {
-  if (!existsSync(PYTHON_PATH)) return false
+  if (!existsSync(pythonPath())) return false
   if (voice.engine === 'silero') {
     return existsSync(SILERO_MODEL_PATH) && existsSync(SILERO_WORKER_PATH)
   }
   return existsSync(join(MODELS_DIR, voice.model))
     && existsSync(join(MODELS_DIR, voice.config))
+}
+
+/** True when the portable Windows Python and both voice models are on disk. */
+function runtimeInstalled() {
+  return existsSync(pythonPath())
+    && existsSync(SILERO_MODEL_PATH)
+    && existsSync(EN_MODEL_PATH)
+    && existsSync(EN_CONFIG_PATH)
+}
+
+/**
+ * Assemble the numbered GitHub-source bundle parts and verify the result
+ * against the digest recorded when the payload was split.
+ */
+async function assembleRuntimeBundle(manifest) {
+  const hash = createHash('sha256')
+  let total = 0
+  const chunks = Readable.from((async function* () {
+    for (const part of manifest.parts) {
+      for await (const chunk of createReadStream(join(RUNTIME_BUNDLE_DIR, part.file))) {
+        total += chunk.byteLength
+        if (total > manifest.totalBytes) throw new Error('runtime bundle is larger than expected')
+        hash.update(chunk)
+        yield chunk
+      }
+    }
+  })(), { objectMode: false })
+  await pipeline(chunks, createWriteStream(RUNTIME_BUNDLE_ARCHIVE))
+  if (total !== manifest.totalBytes || hash.digest('hex') !== manifest.sha256) {
+    throw new Error('runtime bundle failed its size or SHA-256 check')
+  }
+}
+
+/** Extract only the Python runtime and the two model weights from the release archive. */
+function unpackRuntimeBundle() {
+  const tar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+  const members = RUNTIME_BUNDLE_MEMBERS.map(member => `dsh-message-speech/${member}`)
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      tar,
+      ['-xf', RUNTIME_BUNDLE_ARCHIVE, '-C', PLUGIN_DIR, '--strip-components=1', ...members],
+      { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] },
+    )
+    let stderr = ''
+    child.stderr.on('data', chunk => {
+      if (stderr.length < 16 * 1024) stderr += chunk.toString()
+    })
+    child.on('error', reject)
+    child.on('close', code => {
+      if (code === 0) resolve()
+      else reject(new Error(`tar exited with code ${code}: ${stderr.trim()}`))
+    })
+  })
+}
+
+/** Read and validate the small integrity manifest shipped next to the bundle parts. */
+function readRuntimeBundleManifest() {
+  const manifest = JSON.parse(readFileSync(RUNTIME_BUNDLE_MANIFEST, 'utf8'))
+  if (manifest.format !== 1 || !Array.isArray(manifest.parts) || manifest.parts.length === 0) {
+    throw new Error('runtime bundle manifest is not in format 1')
+  }
+  if (!Number.isSafeInteger(manifest.totalBytes) || manifest.totalBytes <= 0
+    || typeof manifest.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(manifest.sha256)) {
+    throw new Error('runtime bundle manifest has invalid size or digest')
+  }
+  let total = 0
+  for (const part of manifest.parts) {
+    if (typeof part.file !== 'string' || !/^[a-zA-Z0-9._-]+$/.test(part.file)
+      || !Number.isSafeInteger(part.bytes) || part.bytes <= 0) {
+      throw new Error('runtime bundle manifest has an invalid part')
+    }
+    total += part.bytes
+  }
+  if (total !== manifest.totalBytes) throw new Error('runtime bundle part sizes do not add up')
+  return manifest
+}
+
+async function restoreRuntimeBundle() {
+  const manifest = readRuntimeBundleManifest()
+  try {
+    await assembleRuntimeBundle(manifest)
+    await unpackRuntimeBundle()
+    if (!runtimeInstalled()) throw new Error('runtime bundle did not provide the expected files')
+  } finally {
+    rmSync(RUNTIME_BUNDLE_ARCHIVE, { force: true })
+  }
+}
+
+let runtimeRestore = null
+
+/**
+ * GitHub-source installs include the Windows payload as split archive parts.
+ * Unpack them on the first voice request, once per installed copy. Release
+ * archives and source checkouts with their own runtime are already complete.
+ */
+function ensureRuntime() {
+  if (runtimeRestore !== null) return runtimeRestore
+  if (runtimeInstalled()) return Promise.resolve(true)
+  if (process.platform !== 'win32' || !existsSync(RUNTIME_BUNDLE_MANIFEST)) return Promise.resolve(false)
+  runtimeRestore = restoreRuntimeBundle()
+    .then(() => true)
+    .catch(error => {
+      console.error('[message-speech] could not unpack the bundled runtime:', error)
+      return false
+    })
+    .finally(() => {
+      runtimeRestore = null
+    })
+  return runtimeRestore
 }
 
 /**
@@ -219,7 +344,7 @@ function synthesize(text, voice, signal) {
       return
     }
     const child = spawn(
-      PYTHON_PATH,
+      pythonPath(),
       [
         '-B',
         '-m', 'piper_tts',
@@ -386,7 +511,7 @@ function createSileroEngine() {
     stderr = ''
     outputDir = mkdtempSync(join(tmpdir(), 'dsh-message-speech-'))
     const current = spawn(
-      PYTHON_PATH,
+      pythonPath(),
       ['-B', SILERO_WORKER_PATH, '--model', SILERO_MODEL_PATH, '--out-dir', outputDir],
       {
         cwd: PLUGIN_DIR,
@@ -607,6 +732,7 @@ export function apply(ctx) {
         methodNotAllowed(res, 'GET')
         return
       }
+      await ensureRuntime()
       const ready = VOICES.filter(voiceReady)
       if (ready.length === 0) {
         sendJson(res, 503, {
@@ -654,6 +780,7 @@ export function apply(ctx) {
         sendJson(res, 400, { code: 'unknown-voice', message: 'unknown voice' })
         return
       }
+      await ensureRuntime()
       if (!voiceReady(voice)) {
         sendJson(res, 503, { code: 'engine-unavailable', message: `voice ${voice.id} is not installed` })
         return

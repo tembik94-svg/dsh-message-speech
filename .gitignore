@@ -1,9 +1,11 @@
-# Large binary assets are distributed in the GitHub release archive,
-# not in git history. Build the runtime as described in README.md.
+# The complete prebuilt runtime is available in a GitHub release archive.
+# For git-source installs, the same payload is split into GitHub-safe parts
+# under runtime/bundle/win-x64 and unpacked on first use.
 /runtime/venv/
 /runtime/python/
 /models/*.onnx
 /models/silero/*.pt
+/runtime/bundle/win-x64/.assembled.zip
 
 # Local preview scratch and logs
 /.preview/
