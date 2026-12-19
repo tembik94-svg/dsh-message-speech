@@ -10,7 +10,7 @@
 
 ## Strengths
 
-- **Ready out of the box.** Python 3.12, dependencies, and both models are included. No Python/pip, GPU, or API key is required; git-market installs unpack the payload automatically on the first voice request and verify its SHA-256.
+- **Ready out of the box.** Python 3.12, dependencies, and both models are included. No Python/pip installation, GPU, or API key is required; git-market installs unpack the payload automatically on the first voice request and verify its SHA-256.
 - **Russian comes first.** Five Silero v5.6 voices (three female, two male) with automatic stress, homographs, and question intonation. English replies use Piper Lessac.
 - **Private by default.** Text goes to a local process over stdin; neither text nor audio is sent to a remote TTS service. After installation, the plugin needs no network.
 - **More than a Play button.** Reply-wide seek, Stop, voice selection, 0.5–2× speed, volume, and persistent settings. Start from a reply, a session row or menu, or the sidebar card.
