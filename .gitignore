@@ -1,0 +1,10 @@
+# Large binary assets are distributed in the GitHub release archive,
+# not in git history. Build the runtime as described in README.md.
+/runtime/venv/
+/runtime/python/
+/models/*.onnx
+/models/silero/*.pt
+
+# Local preview scratch and logs
+/.preview/
+*.log

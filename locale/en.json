@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Message speech",
+    "description": "Reads assistant replies aloud with natural local voices: Silero v5.6 Russian voices (Kseniya, Xenia, Baya, Aidar, Eugene) and the Piper Lessac English voice. Adds an always-visible «Read message aloud» action under each turn's final assistant reply, a play button on idle session rows for the latest finalized reply, and the same action in every session menu. A minimal full-width speech card in the sidebar footer shows the status, voice and playback time and opens the player panel with a full-message seek slider, stop, voice selection, speed and volume. Settings persist in this browser. Speech is synthesized locally and never sent to a remote TTS service. Active sessions keep their status dot in the title row, so use their menu for playback. This DSH version has no additive Chat action seat for user messages or intermediate assistant steps, so those are not read individually. Replies longer than 20,000 characters are not read."
+  }
+}

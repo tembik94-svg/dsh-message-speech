@@ -1,0 +1,3 @@
+- insert:
+    - id: message-speech
+      name: 'dsh-message-speech'
