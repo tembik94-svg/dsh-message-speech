@@ -2,11 +2,21 @@
 
 [Русский](README.md) · [GitHub Releases](https://github.com/tembik94-svg/dsh-message-speech/releases)
 
-Local text-to-speech for DeepSeek Harness assistant replies: Silero v5.6 Russian voices and the Piper Lessac English voice. Speech is synthesized on this computer and never sent to a remote service.
+**Local neural speech for DeepSeek Harness replies — no API keys, GPU, or manual Python setup.** Five Silero v5.6 Russian voices and an English Piper Lessac voice ship in a self-contained Windows x64 bundle. Text and audio stay on your computer; every final assistant reply has a read-aloud action, and the player can seek across the whole reply and change voice, speed, and volume.
+
+**Windows x64 · everything included · no API keys · no GPU**
 
 ![Speech player in DeepSeek Harness](docs/screenshots/speech-player.png)
 
-## Features
+## Strengths
+
+- **Ready out of the box.** Python 3.12, dependencies, and both models are included. No Python/pip, GPU, or API key is required; git-market installs unpack the payload automatically on the first voice request and verify its SHA-256.
+- **Russian comes first.** Five Silero v5.6 voices (three female, two male) with automatic stress, homographs, and question intonation. English replies use Piper Lessac.
+- **Private by default.** Text goes to a local process over stdin; neither text nor audio is sent to a remote TTS service. After installation, the plugin needs no network.
+- **More than a Play button.** Reply-wide seek, Stop, voice selection, 0.5–2× speed, volume, and persistent settings. Start from a reply, a session row or menu, or the sidebar card.
+- **Text made for listening.** Markdown, links, and code blocks are stripped while inline code stays; long replies are split at sentence boundaries and read as one track.
+
+## What appears in the interface
 
 - **“Read message aloud”** under every turn's final assistant reply — always visible, not only on hover.
 - **A ▶ button in the session row** (idle sessions) and a “Read the latest reply aloud” item in every session menu read that session's latest finalized reply.
@@ -79,7 +89,7 @@ Then add the plugin folder to DeepSeek Harness as described above.
 
 ## Privacy
 
-The plugin sends neither text nor audio to an external service. Synthesis runs in local `runtime/python` processes. The network is used only during first-time setup (`pip`, model downloads); the speech plugin itself makes no network requests.
+The plugin sends neither text nor audio to an external service and does not call remote TTS APIs. Synthesis runs in local `runtime/python` processes from the bundle. For git-market installs the network is used only by the plugin manager to fetch the repository; Python, dependencies, and both models are included and are not downloaded at runtime. After extraction, the plugin works without a network.
 
 ## Layout and development
 
